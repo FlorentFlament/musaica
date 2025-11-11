@@ -49,8 +49,9 @@ init:   SUBROUTINE
         dex
         bpl .rng_init
 
-        ;lda #$06                ; nice
-        lda #$07
+        ;lda #$06                ; div 31 : pure tone
+        lda #$0c                ; div 6 : pure tone
+        ;lda #$01                ; 4 bit poly
         sta AUDC0
 ;;; End initialization
 
