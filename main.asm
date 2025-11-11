@@ -120,7 +120,6 @@ main_loop:	SUBROUTINE
         dex
         bpl .header_loop
 
-        ;;        lda #228
         lda #31
         sta tmp
 .kernel_loop:
