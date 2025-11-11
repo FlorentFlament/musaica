@@ -12,8 +12,10 @@
 RAM_START equ *
 rng_buf         ds.b 6                  ; 6 bytes pseudo-random number generator
 rng_seed        ds.b 6                  ; RNG seed
+frame_cnt       ds.b 2
 hdr_cnt         ds.b 1                  ; Picture header counter - for
                                         ; smooth scrolling
+mask            ds.b 3
 tmp             ds.b 1
         echo "Used RAM:", (* - RAM_START)d, "bytes"
 
@@ -31,6 +33,9 @@ tmp             ds.b 1
 
 init:   SUBROUTINE
         CLEAN_START		; Initializes Registers & Memory
+        lda #$01
+        sta CTRLPF              ; Mirror playfield
+
 ;;; Initialize rng_seed (Random Number Generator Seed)
         ldx #5
 .rng_init:      SUBROUTINE
@@ -47,6 +52,15 @@ main_loop:	SUBROUTINE
 	lda #55
 	sta TIM64T
 
+        ;; Manages frame counter
+        clc
+        lda frame_cnt
+        adc #1
+        sta frame_cnt
+        lda frame_cnt+1
+        adc #0
+        sta frame_cnt+1
+
         ;; Reinitialize RNG buffer with seed
         ldx #5
 .copy_rng_seed:
@@ -56,7 +70,7 @@ main_loop:	SUBROUTINE
         bpl .copy_rng_seed
 
         lda hdr_cnt
-        bpl .end_vblank
+        bpl .skip_update_seed
         
         jsr rng_next_4
         ;; Copy updated seed back to seed
@@ -67,8 +81,23 @@ main_loop:	SUBROUTINE
         sta rng_seed,X
         dex
         bpl .copy_rng_buf
+.skip_update_seed:
 
-.end_vblank:
+        ;; Update Playfield mask
+        sec
+        lda frame_cnt
+        and #$3f
+        bne .dont_update_mask
+        lda frame_cnt+1
+        and #$08
+        beq .update_mask
+        clc
+.update_mask:
+        ror mask+2
+        rol mask+1
+        ror mask
+.dont_update_mask:
+
 	WAIT_TIMINT
         sta WSYNC               ; Resynchronize
 
@@ -93,10 +122,13 @@ main_loop:	SUBROUTINE
         lda rng_buf
         sta COLUPF
         lda rng_buf+1
+        and mask
         sta PF0
         lda rng_buf+2
+        and mask+1
         sta PF1
         lda rng_buf+3
+        and mask+2
         sta PF2
 
         jsr rng_next_4            ; Uses A, X and Y
@@ -114,6 +146,7 @@ main_loop:	SUBROUTINE
 	lda #37
 	sta TIM64T
         dec hdr_cnt
+
 	WAIT_TIMINT
 	jmp main_loop
 
