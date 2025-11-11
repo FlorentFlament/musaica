@@ -20,6 +20,7 @@ frame_cnt       ds.b 2
 hdr_cnt         ds.b 1                  ; Picture header counter - for
                                         ; smooth scrolling
 mask            ds.b 3
+audv0_proxy     ds.b 1
 tmp             ds.b 1
         echo "Used RAM:", (* - RAM_START)d, "bytes"
 
@@ -48,6 +49,11 @@ init:   SUBROUTINE
         dex
         bpl .rng_init
 
+        ;lda #$06                ; nice
+        lda #$07
+        sta AUDC0
+;;; End initialization
+
 main_loop:	SUBROUTINE
 	VERTICAL_SYNC		; 4 scanlines Vertical Sync signal
 
@@ -65,7 +71,7 @@ main_loop:	SUBROUTINE
         adc #0
         sta frame_cnt+1
 
-        ;; Reinitialize RNG buffer with seed
+        ;; Reinitialize RNG buffer with seed every frame
         ldx #(RNG_BUFFER_LEN - 1)
 .copy_rng_seed:
         lda rng_seed,X
@@ -74,13 +80,14 @@ main_loop:	SUBROUTINE
         bpl .copy_rng_seed
 
         lda hdr_cnt
-        bpl .skip_update_seed
+        bpl .same_line
+        ;; Each time a line disappears
 
         ;; Reset header count
         lda #(LINE_HEIGHT - 1)
         sta hdr_cnt
 
-        jsr rng_next_4
+        jsr rng_next_4         ; Update RNG buffer
         ;; Copy updated RNG buffer back to seed
         ldx #(RNG_BUFFER_LEN - 1)
 .copy_rng_buf:
@@ -88,9 +95,35 @@ main_loop:	SUBROUTINE
         sta rng_seed,X
         dex
         bpl .copy_rng_buf
-.skip_update_seed:
 
-        ;; Update Playfield mask
+        lda mask
+        and #$f0
+        ora mask+2
+        beq .line_updated
+
+        ;; Play new notes
+        lda rng_buf
+        and #$0f
+        cmp audv0_proxy
+        bmi .same_line
+        sta audv0_proxy
+        sta AUDV0
+
+        lda rng_buf+1
+        and mask+1
+        eor #$ff
+        sta AUDF0
+
+        jmp .line_updated
+.same_line:
+        ldx audv0_proxy
+        beq .line_updated
+        dex
+        stx audv0_proxy
+        stx AUDV0
+
+.line_updated:
+        ;; Update Playfield mask - once a while
         sec
         lda frame_cnt
         and #$3f
@@ -104,6 +137,14 @@ main_loop:	SUBROUTINE
         rol mask+1
         ror mask
 .dont_update_mask:
+
+;        ;; Update music instrument once a while
+;        lda mask
+;        cmp #$ff
+;        bne .same_instrument
+;        lda #$07
+;        sta AUDC0
+;.same_instrument:
 
         WAIT_TIMINT
         sta WSYNC               ; Resynchronize
