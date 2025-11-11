@@ -49,8 +49,8 @@ main_loop:	SUBROUTINE
 
 .vblank:
 ;;; 47 vblank scanlines - 48th will be first kernel line
-	lda #55
-	sta TIM64T
+        lda #55
+        sta TIM64T
 
         ;; Manages frame counter
         clc
@@ -98,13 +98,13 @@ main_loop:	SUBROUTINE
         ror mask
 .dont_update_mask:
 
-	WAIT_TIMINT
+        WAIT_TIMINT
         sta WSYNC               ; Resynchronize
 
 .kernel:
 ;;; 230 kernal scanlines (PAL standard is 228)
-	lda #17
-	sta T1024T
+        lda #17
+        sta T1024T
 
         ;; Display a few blank lines for smooth scrolling
         ldx hdr_cnt
@@ -138,13 +138,13 @@ main_loop:	SUBROUTINE
         lda #$00
         sta COLUPF
         
-	WAIT_TIMINT
+        WAIT_TIMINT
         sta WSYNC
 
 .overscan:
 ;;; 30+4 overscan scanlines (+ vertical sync)
-	lda #37
-	sta TIM64T
+        lda #37
+        sta TIM64T
         dec hdr_cnt
 
 	WAIT_TIMINT
