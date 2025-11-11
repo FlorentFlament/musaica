@@ -1,0 +1,147 @@
+;;;-----------------------------------------------------------------------------
+;;; Header
+
+	PROCESSOR 6502
+	INCLUDE "vcs.h"		; Provides RIOT & TIA memory map
+	INCLUDE "macro.h"	; This file includes some helper macros
+
+;;;-----------------------------------------------------------------------------
+;;; RAM segment
+	SEG.U   ram
+	ORG     $0080
+RAM_START equ *
+rng_buf         ds.b 6                  ; 6 bytes pseudo-random number generator
+rng_seed        ds.b 6                  ; RNG seed
+hdr_cnt         ds.b 1                  ; Picture header counter - for
+                                        ; smooth scrolling
+tmp             ds.b 1
+        echo "Used RAM:", (* - RAM_START)d, "bytes"
+
+    MAC WAIT_TIMINT
+.wait_timint
+	lda TIMINT
+	beq .wait_timint
+    ENDM
+
+
+;;;-----------------------------------------------------------------------------
+;;; Code segment
+	SEG code
+	ORG $F000
+
+init:   SUBROUTINE
+        CLEAN_START		; Initializes Registers & Memory
+;;; Initialize rng_seed (Random Number Generator Seed)
+        ldx #5
+.rng_init:      SUBROUTINE
+        txa
+        sta rng_seed,Y
+        dex
+        bpl .rng_init
+
+main_loop:	SUBROUTINE
+	VERTICAL_SYNC		; 4 scanlines Vertical Sync signal
+
+.vblank:
+;;; 47 vblank scanlines - 48th will be first kernel line
+	lda #55
+	sta TIM64T
+
+        ;; Reinitialize RNG buffer with seed
+        ldx #5
+.copy_rng_seed:
+        lda rng_seed,X
+        sta rng_buf,X
+        dex
+        bpl .copy_rng_seed
+
+        lda hdr_cnt
+        bpl .end_vblank
+        
+        jsr rng_next_4
+        ;; Copy updated seed back to seed
+        ldx #5
+        stx hdr_cnt             ; reset hdr_cnt to 5
+.copy_rng_buf:
+        lda rng_buf,X
+        sta rng_seed,X
+        dex
+        bpl .copy_rng_buf
+
+.end_vblank:
+	WAIT_TIMINT
+        sta WSYNC               ; Resynchronize
+
+.kernel:
+;;; 230 kernal scanlines (PAL standard is 228)
+	lda #17
+	sta T1024T
+
+        ;; Display a few blank lines for smooth scrolling
+        ldx hdr_cnt
+.header_loop:        
+        sta WSYNC
+        dex
+        bpl .header_loop
+
+        ;;        lda #228
+        lda #37
+        sta tmp
+.kernel_loop:        
+        ;; Update display
+        sta WSYNC
+        lda rng_buf
+        sta COLUPF
+        lda rng_buf+1
+        sta PF0
+        lda rng_buf+2
+        sta PF1
+        lda rng_buf+3
+        sta PF2
+
+        jsr rng_next_4            ; Uses A, X and Y
+        dec tmp
+        bne .kernel_loop
+
+        lda #$00
+        sta COLUPF
+        
+	WAIT_TIMINT
+        sta WSYNC
+
+.overscan:
+;;; 30+4 overscan scanlines (+ vertical sync)
+	lda #37
+	sta TIM64T
+        dec hdr_cnt
+	WAIT_TIMINT
+	jmp main_loop
+
+;;; Generates 4 random numbers in rng_buf (from rng_buf to rng_buf+3)
+;;; From The_First_Book_of_KIM.pdf page 172
+;;; Uses A,X and Y registers
+rng_next_4:       SUBROUTINE
+        ldy #3
+.generate_numbers:
+        sec
+        lda rng_buf+1
+        adc rng_buf+4
+        adc rng_buf+5
+        sta rng_buf
+        ldx #4
+.rpl    lda rng_buf,X
+        sta rng_buf+1,X
+        dex
+        bpl .rpl
+        dey
+        bpl .generate_numbers
+        rts
+
+;;; End of Code
+;;; ----------------------------------------------------------------------------
+	echo "Used bytes: ", (* - $f000)d, "bytes"
+
+	SEG reset
+	ORG $FFFC
+	DC.W init
+	DC.W init
