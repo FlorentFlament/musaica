@@ -5,13 +5,17 @@
 	INCLUDE "vcs.h"		; Provides RIOT & TIA memory map
 	INCLUDE "macro.h"	; This file includes some helper macros
 
+;;; A few constants
+LINE_HEIGHT = 7                 ; including one spacing line
+RNG_BUFFER_LEN = 6
+
 ;;;-----------------------------------------------------------------------------
 ;;; RAM segment
 	SEG.U   ram
 	ORG     $0080
 RAM_START equ *
-rng_buf         ds.b 6                  ; 6 bytes pseudo-random number generator
-rng_seed        ds.b 6                  ; RNG seed
+rng_buf         ds.b RNG_BUFFER_LEN     ; 6 bytes pseudo-random number generator
+rng_seed        ds.b RNG_BUFFER_LEN     ; RNG seed
 frame_cnt       ds.b 2
 hdr_cnt         ds.b 1                  ; Picture header counter - for
                                         ; smooth scrolling
@@ -37,7 +41,7 @@ init:   SUBROUTINE
         sta CTRLPF              ; Mirror playfield
 
 ;;; Initialize rng_seed (Random Number Generator Seed)
-        ldx #5
+        ldx #(RNG_BUFFER_LEN - 1)
 .rng_init:      SUBROUTINE
         txa
         sta rng_seed,Y
@@ -62,7 +66,7 @@ main_loop:	SUBROUTINE
         sta frame_cnt+1
 
         ;; Reinitialize RNG buffer with seed
-        ldx #5
+        ldx #(RNG_BUFFER_LEN - 1)
 .copy_rng_seed:
         lda rng_seed,X
         sta rng_buf,X
@@ -71,11 +75,14 @@ main_loop:	SUBROUTINE
 
         lda hdr_cnt
         bpl .skip_update_seed
-        
+
+        ;; Reset header count
+        lda #(LINE_HEIGHT - 1)
+        sta hdr_cnt
+
         jsr rng_next_4
-        ;; Copy updated seed back to seed
-        ldx #5
-        stx hdr_cnt             ; reset hdr_cnt to 5
+        ;; Copy updated RNG buffer back to seed
+        ldx #(RNG_BUFFER_LEN - 1)
 .copy_rng_buf:
         lda rng_buf,X
         sta rng_seed,X
@@ -108,16 +115,19 @@ main_loop:	SUBROUTINE
 
         ;; Display a few blank lines for smooth scrolling
         ldx hdr_cnt
-.header_loop:        
+.header_loop:
         sta WSYNC
         dex
         bpl .header_loop
 
         ;;        lda #228
-        lda #37
+        lda #31
         sta tmp
-.kernel_loop:        
+.kernel_loop:
         ;; Update display
+        sta WSYNC
+        lda #0
+        sta COLUPF
         sta WSYNC
         lda rng_buf
         sta COLUPF
@@ -137,7 +147,7 @@ main_loop:	SUBROUTINE
 
         lda #$00
         sta COLUPF
-        
+
         WAIT_TIMINT
         sta WSYNC
 
