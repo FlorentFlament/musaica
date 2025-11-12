@@ -60,17 +60,11 @@ main_loop:	SUBROUTINE
 
 .vblank:
 ;;; 47 vblank scanlines - 48th will be first kernel line
-        lda #55
+        lda #62
         sta TIM64T
 
         ;; Manages frame counter
-        clc
-        lda frame_cnt
-        adc #1
-        sta frame_cnt
-        lda frame_cnt+1
-        adc #0
-        sta frame_cnt+1
+        inc frame_cnt
 
         ;; Reinitialize RNG buffer with seed every frame
         ldx #(RNG_BUFFER_LEN - 1)
@@ -97,11 +91,6 @@ main_loop:	SUBROUTINE
         dex
         bpl .copy_rng_buf
 
-        lda mask
-        and #$f0
-        ora mask+2
-        beq .line_updated
-
         ;; Play new notes
         lda rng_buf
         and #$0f
@@ -127,34 +116,21 @@ main_loop:	SUBROUTINE
 
 .line_updated:
         ;; Update Playfield mask - once a while
-        sec
         lda frame_cnt
         and #$3f
         bne .dont_update_mask
-        lda frame_cnt+1
-        and #$08
-        beq .update_mask
-        clc
 .update_mask:
+        sec
         ror mask+2
         rol mask+1
         ror mask
 .dont_update_mask:
-
-;        ;; Update music instrument once a while
-;        lda mask
-;        cmp #$ff
-;        bne .same_instrument
-;        lda #$07
-;        sta AUDC0
-;.same_instrument:
-
         WAIT_TIMINT
-        sta WSYNC               ; Resynchronize
 
 .kernel:
 ;;; 230 kernal scanlines (PAL standard is 228)
-        lda #17
+;;; 30+4 overscan scanlines (+ vertical sync)
+        lda #19
         sta T1024T
 
         ;; Display a few blank lines for smooth scrolling
@@ -188,19 +164,12 @@ main_loop:	SUBROUTINE
         dec tmp
         bne .kernel_loop
 
+        ;; Overscan
         lda #$00
         sta COLUPF
-
-        WAIT_TIMINT
-        sta WSYNC
-
-.overscan:
-;;; 30+4 overscan scanlines (+ vertical sync)
-        lda #37
-        sta TIM64T
         dec hdr_cnt
 
-	WAIT_TIMINT
+        WAIT_TIMINT
 	jmp main_loop
 
 ;;; Generates 4 random numbers in rng_buf (from rng_buf to rng_buf+3)
@@ -224,9 +193,6 @@ rng_next_4:       SUBROUTINE
         rts
 
 scale_table:
-        ;; C, Eb, F, Bb, B
-        ;dc.b 31, 26, 23, 18, 16, 15, 11,  8
-        ;dc.b  7,  5,  3,  2, 18, 23, 26, 31
         ;; C, Eb, F, Bb
         dc.b 31, 26, 23, 18, 15, 11,  8,  7
         dc.b  5,  3, 11, 15, 18, 23, 26, 31
