@@ -169,6 +169,17 @@ main_loop:	SUBROUTINE
         sta COLUPF
         dec hdr_cnt
 
+        ;; Change instrument sometimes
+        lda rng_buf
+        bne .not_zero
+        lda #$01                ; 4 bit poly
+        sta AUDC0
+.not_zero:
+        cmp #$ff
+        bne .keep_instrument
+        lda #$0c                ; div 6 : pure tone
+        sta AUDC0
+.keep_instrument:
         WAIT_TIMINT
 	jmp main_loop
 
