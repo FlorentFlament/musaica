@@ -112,7 +112,9 @@ main_loop:	SUBROUTINE
 
         lda rng_buf+1
         and mask+1
-        eor #$ff
+        and #$0f
+        tax
+        lda scale_table,X
         sta AUDF0
 
         jmp .line_updated
@@ -220,6 +222,10 @@ rng_next_4:       SUBROUTINE
         dey
         bpl .generate_numbers
         rts
+
+scale_table:
+        dc.b 31, 26, 23, 18, 16, 15, 11,  8,
+        dc.b  7,  5,  3,  2, 31, 26, 23, 18
 
 ;;; End of Code
 ;;; ----------------------------------------------------------------------------
