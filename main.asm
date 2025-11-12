@@ -19,7 +19,7 @@ rng_seed        ds.b RNG_BUFFER_LEN     ; RNG seed
 frame_cnt       ds.b 2
 hdr_cnt         ds.b 1                  ; Picture header counter - for
                                         ; smooth scrolling
-mask            ds.b 3
+mask            ds.b 6
 audv0_proxy     ds.b 1
 tmp             ds.b 1
         echo "Used RAM:", (* - RAM_START)d, "bytes"
@@ -49,10 +49,15 @@ init:   SUBROUTINE
         dex
         bpl .rng_init
 
-        ;lda #$06                ; div 31 : pure tone
+        ;; Initial instrument for music
         lda #$0c                ; div 6 : pure tone
-        ;lda #$01                ; 4 bit poly
         sta AUDC0
+
+        ;; initialize mask
+        lda #$ff
+        sta mask+3
+        sta mask+4
+        sta mask+5
 ;;; End initialization
 
 main_loop:	SUBROUTINE
@@ -120,10 +125,15 @@ main_loop:	SUBROUTINE
         and #$3f
         bne .dont_update_mask
 .update_mask:
-        sec
+        asl mask+5
+        rol mask+4
+        rol mask+3
         ror mask+2
         rol mask+1
         ror mask
+        lda mask+5              ; deal with last carry
+        adc #0
+        sta mask+5
 .dont_update_mask:
         WAIT_TIMINT
 
@@ -169,17 +179,6 @@ main_loop:	SUBROUTINE
         sta COLUPF
         dec hdr_cnt
 
-        ;; Change instrument sometimes
-        lda rng_buf
-        bne .not_zero
-        lda #$01                ; 4 bit poly
-        sta AUDC0
-.not_zero:
-        cmp #$ff
-        bne .keep_instrument
-        lda #$0c                ; div 6 : pure tone
-        sta AUDC0
-.keep_instrument:
         WAIT_TIMINT
 	jmp main_loop
 
