@@ -30,7 +30,6 @@ tmp             ds.b 1
 	beq .wait_timint
     ENDM
 
-
 ;;;-----------------------------------------------------------------------------
 ;;; Code segment
 	SEG code
@@ -64,7 +63,7 @@ main_loop:	SUBROUTINE
 	VERTICAL_SYNC		; 4 scanlines Vertical Sync signal
 
 .vblank:
-;;; 47 vblank scanlines - 48th will be first kernel line
+;;; 52 vblank scanlines
         lda #62
         sta TIM64T
 
@@ -139,8 +138,7 @@ main_loop:	SUBROUTINE
         WAIT_TIMINT
 
 .kernel:
-;;; 230 kernal scanlines (PAL standard is 228)
-;;; 30+4 overscan scanlines (+ vertical sync)
+;;; 256 kernel + overscan scanlines
         lda #19
         sta T1024T
 
@@ -207,7 +205,6 @@ scale_table:
         ;; C, Eb, F, Bb
         dc.b 31, 26, 23, 18, 15, 11,  8,  7
         dc.b  5,  3, 11, 15, 18, 23, 26, 31
-
 
 ;;; End of Code
 ;;; ----------------------------------------------------------------------------
