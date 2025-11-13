@@ -209,15 +209,16 @@ rng_next_4:       SUBROUTINE
 scale_table:
         ;; 4 Notes D, E, G, A on 3 octaves
         ;;                                 computed -> heard
-        dc.b  7                 ;  625.00 Hz -> Eb  -> E
-        dc.b  8                 ;  555.56 Hz -> Db  -> D
-        dc.b 11                 ;  416.67 Hz -> Ab  -> A
-        dc.b 15                 ;  312.50 Hz -> Eb  -> E
-        dc.b 17                 ;  277.78 Hz -> Db  -> D
-        dc.b 23                 ;  208.33 Hz -> Ab  -> A
-        dc.b 26                 ;  185.19 Hz -> Gb  -> G
-        dc.b 31                 ;  156.25 Hz -> Eb  -> E
+        dc.b  7                 ; 625.00 Hz -> Eb  -> E
+        dc.b  8                 ; 555.56 Hz -> Db  -> D
+        dc.b 11                 ; 416.67 Hz -> Ab  -> A
+        dc.b 15                 ; 312.50 Hz -> Eb  -> E
+        dc.b 17                 ; 277.78 Hz -> Db  -> D
+        dc.b 23                 ; 208.33 Hz -> Ab  -> A
+        dc.b 26                 ; 185.19 Hz -> Gb  -> G
+        dc.b 31                 ; 156.25 Hz -> Eb  -> E
 
+        dc.b $46,$4C,$57        ; Signature
 ;;; End of Code
 ;;; ----------------------------------------------------------------------------
 	echo "Used ROM:", (* - $f000)d, "bytes"
