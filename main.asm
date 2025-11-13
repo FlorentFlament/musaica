@@ -8,6 +8,7 @@
 ;;; A few constants
 LINE_HEIGHT = 7                 ; including one spacing line
 RNG_BUFFER_LEN = 6
+BG_COLOR = $80
 
 ;;;-----------------------------------------------------------------------------
 ;;; RAM segment
@@ -57,6 +58,9 @@ init:   SUBROUTINE
         sta mask+3
         sta mask+4
         sta mask+5
+
+        lda #BG_COLOR
+        sta COLUBK
 ;;; End initialization
 
 main_loop:	SUBROUTINE
@@ -106,7 +110,7 @@ main_loop:	SUBROUTINE
         lda mask+5
         and mask+3
         ora rng_buf+1
-        and #$0f
+        and #$07
         tax
         lda scale_table,X
         sta AUDF0
@@ -154,10 +158,11 @@ main_loop:	SUBROUTINE
 .kernel_loop:
         ;; Update display
         sta WSYNC
-        lda #0
+        lda #BG_COLOR
         sta COLUPF
         sta WSYNC
         lda rng_buf
+        ora #$04                ; brighter colors
         sta COLUPF
         lda rng_buf+1
         and mask
@@ -169,12 +174,12 @@ main_loop:	SUBROUTINE
         and mask+2
         sta PF2
 
-        jsr rng_next_4            ; Uses A, X and Y
+        jsr rng_next_4          ; Uses A, X and Y
         dec tmp
         bne .kernel_loop
 
         ;; Overscan
-        lda #$00
+        lda #BG_COLOR
         sta COLUPF
         dec hdr_cnt
 
@@ -204,26 +209,18 @@ rng_next_4:       SUBROUTINE
 scale_table:
         ;; 4 Notes D, E, G, A on 3 octaves
         ;;                                 computed -> heard
-        dc.b 31                 ;  156.25 Hz -> Eb  -> E
-        dc.b 26                 ;  185.19 Hz -> Gb  -> G
-        dc.b 23                 ;  208.33 Hz -> Ab  -> A
-        dc.b 17                 ;  277.78 Hz -> Db  -> D
-        dc.b 15                 ;  312.50 Hz -> Eb  -> E
-        dc.b 11                 ;  416.67 Hz -> Ab  -> A
-        dc.b  8                 ;  555.56 Hz -> Db  -> D
         dc.b  7                 ;  625.00 Hz -> Eb  -> E
-        dc.b  5                 ;  833.33 Hz -> Ab  -> A
-        dc.b  3                 ; 1250.00 Hz -> Eb  -> E
-        dc.b  5
-        dc.b  7
-        dc.b 11
-        dc.b 15
-        dc.b 18
-        dc.b 23
+        dc.b  8                 ;  555.56 Hz -> Db  -> D
+        dc.b 11                 ;  416.67 Hz -> Ab  -> A
+        dc.b 15                 ;  312.50 Hz -> Eb  -> E
+        dc.b 17                 ;  277.78 Hz -> Db  -> D
+        dc.b 23                 ;  208.33 Hz -> Ab  -> A
+        dc.b 26                 ;  185.19 Hz -> Gb  -> G
+        dc.b 31                 ;  156.25 Hz -> Eb  -> E
 
 ;;; End of Code
 ;;; ----------------------------------------------------------------------------
-	echo "Used bytes: ", (* - $f000)d, "bytes"
+	echo "Used ROM:", (* - $f000)d, "bytes"
 
 	SEG reset
 	ORG $FFFC
