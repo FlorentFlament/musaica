@@ -12,7 +12,7 @@ $(FULLNAME)-hardware.bin: main.asm
 $(FULLNAME)-stella.bin: main.asm
 	dasm $< -o$@ -l$(patsubst %.bin,%,$@).lst -s$(patsubst %.bin,%,$@).sym $(DFLAGS)
 
-run: $(FULLNAME).bin
+run: $(FULLNAME)-stella.bin
 	stella $<
 
 clean:
