@@ -202,9 +202,24 @@ rng_next_4:       SUBROUTINE
         rts
 
 scale_table:
-        ;; C, Eb, F, Bb
-        dc.b 31, 26, 23, 18, 15, 11,  8,  7
-        dc.b  5,  3, 11, 15, 18, 23, 26, 31
+        ;; 4 Notes D, E, G, A on 3 octaves
+        ;;                                 computed -> heard
+        dc.b 31                 ;  156.25 Hz -> Eb  -> E
+        dc.b 26                 ;  185.19 Hz -> Gb  -> G
+        dc.b 23                 ;  208.33 Hz -> Ab  -> A
+        dc.b 17                 ;  277.78 Hz -> Db  -> D
+        dc.b 15                 ;  312.50 Hz -> Eb  -> E
+        dc.b 11                 ;  416.67 Hz -> Ab  -> A
+        dc.b  8                 ;  555.56 Hz -> Db  -> D
+        dc.b  7                 ;  625.00 Hz -> Eb  -> E
+        dc.b  5                 ;  833.33 Hz -> Ab  -> A
+        dc.b  3                 ; 1250.00 Hz -> Eb  -> E
+        dc.b  5
+        dc.b  7
+        dc.b 11
+        dc.b 15
+        dc.b 18
+        dc.b 23
 
 ;;; End of Code
 ;;; ----------------------------------------------------------------------------
