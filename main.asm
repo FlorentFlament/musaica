@@ -104,8 +104,9 @@ main_loop:	SUBROUTINE
         sta audv0_proxy
         sta AUDV0
 
-        lda rng_buf+1
-        and mask+1
+        lda mask+5
+        and mask+3
+        ora rng_buf+1
         and #$0f
         tax
         lda scale_table,X
