@@ -7,6 +7,11 @@
 |      |       |      |\      \      |\      \      |\      \      |\      \
 |______| n f o |______________/______________/______________/______|/______/
 
+                             -= Musaica256 =-
+
+Musaica256 is a 256 bytes musical mosaic, running on the Atari 2600,
+released at the Silly Venture winter edition 2025.
+
 # Credits
 
 Code: Flewww
@@ -16,5 +21,12 @@ Code: Flewww
 Code assembled by DASM 2.20
 
 # Notes
+
+The visual and sound are randomly generated using a simple
+pseudo-random number generator code written by Jim Butterfield in The
+First Book of Kim (page 172) in 1978, picked up by him years before
+from a forgotten source.
+
+The music is played on 4 notes: D, E, G, A; spread on 3 octaves.
 
 # Party comment
