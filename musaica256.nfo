@@ -24,9 +24,9 @@ Code assembled by DASM 2.20
 
 The visual and sound are randomly generated using a simple
 pseudo-random number generator code written by Jim Butterfield in The
-First Book of Kim (page 172) in 1978, picked up by him years before
-from a forgotten source.
+First Book of Kim (page 172) in 1978; The code was picked up from a
+forgotten source.
 
-The music is played on 4 notes: D, E, G, A; spread on 3 octaves.
+The music is played on 8 notes: D, E, G, A on 2 octaves.
 
 # Party comment
