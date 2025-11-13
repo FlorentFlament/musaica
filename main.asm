@@ -9,6 +9,10 @@
 LINE_HEIGHT = 7                 ; including one spacing line
 RNG_BUFFER_LEN = 6
 BG_COLOR = $80
+;; SHADE_COLOR = $04      ; Stella value
+;; BRICK_BRIGHTNESS = $04          ; Stella value
+SHADE_COLOR = $06      ; Hardware value
+BRICK_BRIGHTNESS = $08          ; Hardware value
 
 ;;;-----------------------------------------------------------------------------
 ;;; RAM segment
@@ -31,17 +35,33 @@ tmp             ds.b 1
 	beq .wait_timint
     ENDM
 
+;;; Padding hardware image
+        SEG padding
+        ORG $F000
+        dc.b $ff
+
 ;;;-----------------------------------------------------------------------------
 ;;; Code segment
 	SEG code
-	ORG $F000
+	ORG $FF00
 
 init:   SUBROUTINE
-        CLEAN_START		; Initializes Registers & Memory
+        ;; Borrowed from macro.h
+        ;; Initializes Registers & Memory
+        cld
+        ldx #0
+        txa
+        tay
+.CLEAR_STACK:
+        dex
+        txs
+        pha
+        bne .CLEAR_STACK        ; SP=$FF, X = A = Y = 0
+
         lda #$01
         sta CTRLPF              ; Mirror playfield
 
-;;; Initialize rng_seed (Random Number Generator Seed)
+        ;; Initialize rng_seed (Random Number Generator Seed)
         ldx #(RNG_BUFFER_LEN - 1)
 .rng_init:      SUBROUTINE
         txa
@@ -65,13 +85,10 @@ init:   SUBROUTINE
 
 main_loop:	SUBROUTINE
 	VERTICAL_SYNC		; 4 scanlines Vertical Sync signal
-
 .vblank:
 ;;; 52 vblank scanlines
         lda #62
         sta TIM64T
-
-        ;; Manages frame counter
         inc frame_cnt
 
         ;; Reinitialize RNG buffer with seed every frame
@@ -84,8 +101,8 @@ main_loop:	SUBROUTINE
 
         lda hdr_cnt
         bpl .same_line
-        ;; Each time a line disappears
 
+        ;; Do that each time a line disappears
         ;; Reset header count
         lda #(LINE_HEIGHT - 1)
         sta hdr_cnt
@@ -100,6 +117,7 @@ main_loop:	SUBROUTINE
         bpl .copy_rng_buf
 
         ;; Play new notes
+        ;; Note volume:
         lda rng_buf
         and #$0f
         cmp audv0_proxy
@@ -107,6 +125,7 @@ main_loop:	SUBROUTINE
         sta audv0_proxy
         sta AUDV0
 
+        ;; Note frequency:
         lda mask+5
         and mask+3
         ora rng_buf+1
@@ -117,6 +136,7 @@ main_loop:	SUBROUTINE
 
         jmp .line_updated
 .same_line:
+        ;; note fade out
         ldx audv0_proxy
         beq .line_updated
         dex
@@ -124,7 +144,7 @@ main_loop:	SUBROUTINE
         stx AUDV0
 
 .line_updated:
-        ;; Update Playfield mask - once a while
+        ;; Update Playfield mask (rotation) - once a while
         lda frame_cnt
         and #$3f
         bne .dont_update_mask
@@ -153,16 +173,13 @@ main_loop:	SUBROUTINE
         dex
         bpl .header_loop
 
-        lda #31
+        lda #31                 ; Count of brick lines do display
         sta tmp
 .kernel_loop:
         ;; Update display
         sta WSYNC
-        lda #BG_COLOR
-        sta COLUPF
-        sta WSYNC
         lda rng_buf
-        ora #$04                ; brighter colors
+        ora #BRICK_BRIGHTNESS
         sta COLUPF
         lda rng_buf+1
         and mask
@@ -174,7 +191,13 @@ main_loop:	SUBROUTINE
         and mask+2
         sta PF2
 
+        ;; Generate new random values for next line
         jsr rng_next_4          ; Uses A, X and Y
+        ;; Draw a thin shadow between bricks
+        sta WSYNC
+        lda #SHADE_COLOR
+        sta COLUPF
+
         dec tmp
         bne .kernel_loop
 
@@ -186,8 +209,8 @@ main_loop:	SUBROUTINE
         WAIT_TIMINT
 	jmp main_loop
 
-;;; Generates 4 random numbers in rng_buf (from rng_buf to rng_buf+3)
-;;; From The_First_Book_of_KIM.pdf page 172
+;;; Generates 4 random numbers in rng_buf (from rng_buf to rng_buf+3).
+;;; From The_First_Book_of_KIM.pdf (page 172) by Jim Butterfield.
 ;;; Uses A,X and Y registers
 rng_next_4:       SUBROUTINE
         ldy #3
@@ -206,8 +229,8 @@ rng_next_4:       SUBROUTINE
         bpl .generate_numbers
         rts
 
+;;; 4 Notes: D, E, G, A - 2 octaves
 scale_table:
-        ;; 4 Notes D, E, G, A on 3 octaves
         ;;                                 computed -> heard
         dc.b  7                 ; 625.00 Hz -> Eb  -> E
         dc.b  8                 ; 555.56 Hz -> Db  -> D
@@ -218,12 +241,11 @@ scale_table:
         dc.b 26                 ; 185.19 Hz -> Gb  -> G
         dc.b 31                 ; 156.25 Hz -> Eb  -> E
 
-        dc.b $46,$4C,$57        ; Signature
 ;;; End of Code
 ;;; ----------------------------------------------------------------------------
-	echo "Used ROM:", (* - $f000)d, "bytes"
+	echo "Used ROM:", (* - $ff00)d, "bytes"
 
 	SEG reset
 	ORG $FFFC
 	DC.W init
-	DC.W init
+        dc.b $46,$4c            ; sig
