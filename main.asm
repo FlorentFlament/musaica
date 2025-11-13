@@ -9,10 +9,13 @@
 LINE_HEIGHT = 7                 ; including one spacing line
 RNG_BUFFER_LEN = 6
 BG_COLOR = $80
-;; SHADE_COLOR = $04      ; Stella value
-;; BRICK_BRIGHTNESS = $04          ; Stella value
-SHADE_COLOR = $06      ; Hardware value
+        IFCONST HARDWARE_BUILD
+SHADE_COLOR = $06               ; Hardware value
 BRICK_BRIGHTNESS = $08          ; Hardware value
+        ELSE
+SHADE_COLOR = $02               ; Stella value
+BRICK_BRIGHTNESS = $04          ; Stella value
+        ENDIF
 
 ;;;-----------------------------------------------------------------------------
 ;;; RAM segment
@@ -36,9 +39,11 @@ tmp             ds.b 1
     ENDM
 
 ;;; Padding hardware image
+        IFCONST HARDWARE_BUILD
         SEG padding
         ORG $F000
         dc.b $ff
+        ENDIF
 
 ;;;-----------------------------------------------------------------------------
 ;;; Code segment

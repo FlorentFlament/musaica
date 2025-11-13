@@ -1,14 +1,20 @@
 INCDIRS=inc
 DFLAGS=$(patsubst %,-I%,$(INCDIRS)) -f3 -d
+PRODNAME=musaica256
 
-all: main.bin
+all: $(PRODNAME)-hardware.bin $(PRODNAME)-stella.bin
 
-main.bin: main.asm
+$(PRODNAME)-hardware.bin: main.asm
+	dasm $< -o$@ -l$(patsubst %.bin,%,$@).lst -s$(patsubst %.bin,%,$@).sym $(DFLAGS) -DHARDWARE_BUILD
+
+$(PRODNAME)-stella.bin: main.asm
 	dasm $< -o$@ -l$(patsubst %.bin,%,$@).lst -s$(patsubst %.bin,%,$@).sym $(DFLAGS)
 
-run: main.bin
+run: $(PRODNAME).bin
 	stella $<
 
 clean:
 	rm -f \
-	main.bin main.lst main.sym
+	$(PRODNAME)-hardware.bin \
+	$(PRODNAME)-stella.bin \
+	*.lst *.sym
