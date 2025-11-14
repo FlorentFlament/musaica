@@ -1,38 +1,38 @@
 INCDIRS=inc
 DFLAGS=$(patsubst %,-I%,$(INCDIRS)) -f3 -d
 PRODNAME=musaica
-VERSION=$(shell git describe --tags)
+VERSION=$(shell git describe --tags 2>/dev/null)
 FULLNAME=$(PRODNAME)-$(VERSION)
 
-all: $(FULLNAME)-hardware.bin $(FULLNAME)-stella.bin
+all: $(PRODNAME)-hardware.bin $(PRODNAME)-stella.bin
 
-archive: $(FULLNAME)-src.tgz
+archive: $(FULLNAME)-source.zip
 
 release: $(FULLNAME)-release.zip
 
-$(FULLNAME)-hardware.bin: main.asm
+$(PRODNAME)-hardware.bin: main.asm
 	dasm $< -o$@ $(DFLAGS) -DHARDWARE_BUILD
 
-$(FULLNAME)-stella.bin: main.asm
+$(PRODNAME)-stella.bin: main.asm
 	dasm $< -o$@ -l$(patsubst %.bin,%,$@).lst -s$(patsubst %.bin,%,$@).sym $(DFLAGS)
 
 $(FULLNAME)-source.zip:
 	git archive -o $@ HEAD
 
-$(FULLNAME)-release.zip: $(FULLNAME)-hardware.bin $(FULLNAME)-stella.bin $(FULLNAME)-source.zip musaica.nfo musaica.png
+$(FULLNAME)-release.zip: $(PRODNAME)-hardware.bin $(PRODNAME)-stella.bin $(FULLNAME)-source.zip musaica.nfo musaica.png
 	mkdir -p $(FULLNAME)-release
 	cp $^ $(FULLNAME)-release/
 	zip -r $@ $(FULLNAME)-release/
 
-run: $(FULLNAME)-stella.bin
+run: $(PRODNAME)-stella.bin
 	stella $<
 
 clean:
 	rm -rf $(FULLNAME)-release/
 	rm -f \
-	$(FULLNAME)-hardware.bin \
-	$(FULLNAME)-stella.bin \
-	$(FULLNAME)-stella.lst \
-	$(FULLNAME)-stella.sym \
+	$(PRODNAME)-hardware.bin \
+	$(PRODNAME)-stella.bin \
+	$(PRODNAME)-stella.lst \
+	$(PRODNAME)-stella.sym \
 	$(FULLNAME)-source.zip \
 	$(FULLNAME)-release.zip
