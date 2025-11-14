@@ -52,7 +52,7 @@ tmp             ds.b 1
 	ORG $FF00
 
 init:   SUBROUTINE
-        ;; Borrowed from macro.h
+        ;; Borrowed from DASM's macro.h - a bit shaved
         ;; Initializes Registers & Memory
         cld
         ldx #0
