@@ -1,13 +1,13 @@
 INCDIRS=inc
 DFLAGS=$(patsubst %,-I%,$(INCDIRS)) -f3 -d
-PRODNAME=musaica256
-VERSION=$(shell git describe --tags)
+PRODNAME=musaica
+VERSION=$(shell git describe --tags --abbrev=0)
 FULLNAME=$(PRODNAME)-$(VERSION)
 
 all: $(FULLNAME)-hardware.bin $(FULLNAME)-stella.bin
 
 $(FULLNAME)-hardware.bin: main.asm
-	dasm $< -o$@ -l$(patsubst %.bin,%,$@).lst -s$(patsubst %.bin,%,$@).sym $(DFLAGS) -DHARDWARE_BUILD
+	dasm $< -o$@ $(DFLAGS) -DHARDWARE_BUILD
 
 $(FULLNAME)-stella.bin: main.asm
 	dasm $< -o$@ -l$(patsubst %.bin,%,$@).lst -s$(patsubst %.bin,%,$@).sym $(DFLAGS)
@@ -19,4 +19,5 @@ clean:
 	rm -f \
 	$(FULLNAME)-hardware.bin \
 	$(FULLNAME)-stella.bin \
-	*.lst *.sym
+	$(FULLNAME)-stella.lst \
+	$(FULLNAME)-stella.sym

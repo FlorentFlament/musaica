@@ -7,9 +7,9 @@
 |      |       |      |\      \      |\      \      |\      \      |\      \
 |______| n f o |______________/______________/______________/______|/______/
 
-                             -= Musaica256 =-
+                               -= Musaica =-
 
-Musaica256 is a 256 bytes musical mosaic, running on the Atari 2600,
+Musaica is a 256 bytes musical mosaic, running on the Atari 2600,
 released at the Silly Venture winter edition 2025.
 
 # Credits
@@ -27,6 +27,6 @@ pseudo-random number generator code written by Jim Butterfield in The
 First Book of Kim (page 172) in 1978; The code was picked up from a
 forgotten source.
 
-The music is played on 8 notes: D, E, G, A on 2 octaves.
+The music is played on 8 notes: D, E, G, A spread on 2 octaves.
 
 # Party comment
